@@ -1,0 +1,30 @@
+# dummy-students
+
+> 고2 국어 가상 학생 180명(수능 9등급 × 20명)에게 문항·숙제·해설을 풀려 보고, 문항마다 레벨별로 맞힐 확률을 계산하는 Claude Code 스킬. 학생마다 오류 요인 37개를 놓칠 확률이 있어서, 확률로 맞음/틀림을 먼저 정한 뒤 원하면 학생 말투의 풀이 과정을 붙인다. A Claude Code skill that simulates Korean high-school students solving Korean-language (CSAT) reading questions with per-factor error probabilities.
+
+- 점수 기준: 2022~2026학년도 수능 국어 원점수 등급컷 5개년 평균 (레벨 1 = 9등급 0~18점 … 레벨 9 = 1등급 88~100점)
+- 오류 요인: 어휘 3 · 문장 7 · 정보 관계 8 · 추론 5 · 문학 8 · 문법 1 · 풀이 과정 5
+- 모드: 시험(시간 압박 있음) / 숙제(시간 압박 없음)
+- 필요한 것: Claude Code, Python 3.8+ (표준 라이브러리만)
+- 설치: `/plugin marketplace add jeongyundo/dummy-students` → `/plugin install dummy-students@dummy-students`
+- 라이선스: CC BY-NC 4.0 · 버전 0.1.0 · 마지막 업데이트 2026-12-02
+
+## 문서
+
+- [README](https://raw.githubusercontent.com/jeongyundo/dummy-students/main/README.md): 소개, 설치, 예시 결과, 계산 방식, 자주 묻는 질문
+- [SKILL.md](https://raw.githubusercontent.com/jeongyundo/dummy-students/main/plugin/skills/dummy-students/SKILL.md): 스킬이 따르는 작업 순서
+- [설정 기준표](https://raw.githubusercontent.com/jeongyundo/dummy-students/main/plugin/skills/dummy-students/references/settings.md): 모든 기준값, 정한 방법, 수능 등급컷 근거와 출처
+- [오류 요인](https://raw.githubusercontent.com/jeongyundo/dummy-students/main/plugin/skills/dummy-students/references/factors.md): 요인 37개의 뜻·예시·붙이는 법, 선지 요인
+- [문항 파일 형식](https://raw.githubusercontent.com/jeongyundo/dummy-students/main/plugin/skills/dummy-students/references/question-format.md): 문항 JSON과 계산 결과 형식
+
+## 데이터와 코드
+
+- [students.jsonl](https://raw.githubusercontent.com/jeongyundo/dummy-students/main/plugin/skills/dummy-students/data/students.jsonl): 학생 180명 (한 줄에 한 명)
+- [config.json](https://raw.githubusercontent.com/jeongyundo/dummy-students/main/plugin/skills/dummy-students/config.json): 학년·등급제·레벨표·인원·seed
+- [simulate.py](https://raw.githubusercontent.com/jeongyundo/dummy-students/main/plugin/skills/dummy-students/scripts/simulate.py): 확률 계산, 주사위, 자체 점검
+
+## Optional
+
+- [예시 지문과 문항](https://raw.githubusercontent.com/jeongyundo/dummy-students/main/plugin/skills/dummy-students/examples/sample_passage.md)
+- [예시 문항 파일](https://raw.githubusercontent.com/jeongyundo/dummy-students/main/plugin/skills/dummy-students/examples/sample_questions.json)
+- [인용 정보](https://raw.githubusercontent.com/jeongyundo/dummy-students/main/CITATION.cff)

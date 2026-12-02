@@ -1,0 +1,46 @@
+cff-version: 1.2.0
+message: "이 저장소를 인용할 때는 아래 정보를 써 주세요. If you use this software, please cite it as below."
+type: software
+title: "dummy-students: 국어 가상 학생 시뮬레이터"
+abstract: >-
+  고2 국어 가상 학생 180명(수능 9등급 × 20명)에게 문항·숙제·해설을 풀려 보고,
+  문항마다 레벨별로 맞힐 확률을 계산하는 Claude Code 스킬. 학생마다 오류 요인 37개를
+  놓칠 확률이 있고, 레벨별 점수는 2022~2026학년도 수능 국어 등급컷에 맞췄다.
+  A Claude Code skill that simulates Korean high-school students solving
+  Korean-language (CSAT) reading questions with per-factor error probabilities.
+authors:
+  - alias: jeongyundo
+version: 0.1.0
+date-released: "2026-12-02"
+license: CC-BY-NC-4.0
+repository-code: "https://github.com/jeongyundo/dummy-students"
+url: "https://github.com/jeongyundo/dummy-students"
+keywords:
+  - Claude Code
+  - Korean language education
+  - CSAT
+  - 수능 국어
+  - student simulation
+  - synthetic personas
+  - cognitive diagnosis
+references:
+  - type: article
+    title: "Scaling Synthetic Data Creation with 1,000,000,000 Personas"
+    authors:
+      - family-names: Ge
+        given-names: Tao
+      - family-names: Chan
+        given-names: Xin
+      - family-names: Wang
+        given-names: Xiaoyang
+      - family-names: Yu
+        given-names: Dian
+      - family-names: Mi
+        given-names: Haitao
+      - family-names: Yu
+        given-names: Dong
+    year: 2024
+    identifiers:
+      - type: other
+        value: "arXiv:2406.20094"
+    url: "https://arxiv.org/abs/2406.20094"
