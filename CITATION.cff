@@ -10,7 +10,7 @@ abstract: >-
   Korean-language (CSAT) reading questions with per-factor error probabilities.
 authors:
   - alias: jeongyundo
-version: 0.1.0
+version: 0.2.0
 date-released: "2026-12-02"
 license: CC-BY-NC-4.0
 repository-code: "https://github.com/jeongyundo/dummy-students"

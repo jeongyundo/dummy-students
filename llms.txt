@@ -7,7 +7,7 @@
 - 모드: 시험(시간 압박 있음) / 숙제(시간 압박 없음)
 - 필요한 것: Claude Code, Python 3.8+ (표준 라이브러리만)
 - 설치: `/plugin marketplace add jeongyundo/dummy-students` → `/plugin install dummy-students@dummy-students`
-- 라이선스: CC BY-NC 4.0 · 버전 0.1.0 · 마지막 업데이트 2026-12-02
+- 라이선스: CC BY-NC 4.0 · 버전 0.2.0 · 마지막 업데이트 2026-12-02
 
 ## 문서
 
@@ -28,3 +28,4 @@
 - [예시 지문과 문항](https://raw.githubusercontent.com/jeongyundo/dummy-students/main/plugin/skills/dummy-students/examples/sample_passage.md)
 - [예시 문항 파일](https://raw.githubusercontent.com/jeongyundo/dummy-students/main/plugin/skills/dummy-students/examples/sample_questions.json)
 - [인용 정보](https://raw.githubusercontent.com/jeongyundo/dummy-students/main/CITATION.cff)
+- [바뀐 내용](https://raw.githubusercontent.com/jeongyundo/dummy-students/main/CHANGELOG.md)

@@ -4,7 +4,7 @@
 
 *dummy-students is a Claude Code skill that simulates 180 Korean high-school students (CSAT grades 9→1, 20 each) solving Korean-language reading questions; right/wrong outcomes come from per-student probabilities over 44 error factors, calibrated to 2022–2026 CSAT Korean grade cuts.*
 
-마지막 업데이트 2026-12-02 · 버전 0.1.0 · 라이선스 CC BY-NC 4.0
+마지막 업데이트 2026-12-02 · 버전 0.2.0 · 라이선스 CC BY-NC 4.0
 
 ## 한눈에 보기
 
@@ -119,7 +119,7 @@ python3 scripts/simulate.py --점검                                         # �
 - **9등급 학생**: 빈칸·포기·줄세우기 응시 태도가 있어서 찍기 점수(약 20점)보다 낮게도 나옵니다.
 - **시간 압박**: 시험 모드에서는 뒤쪽 문항일수록 `과정-시간·집중`이 커지고, 독해 속도가 느린 학생은 `문장-` 요인도 더 놓칩니다(마지막 문항에서 최대 2배). 숙제 모드에는 없습니다.
 - **매력적 오답**: 5지선다 오답 선지마다 끌리는 이유(요인)를 적어 두면, 그 요인을 놓친 학생이 그 선지를 최대 4배 더 자주 고릅니다.
-- **시험 난이도 맞추기(등화)**: 해마다 시험 난이도가 다르므로, 실제 등급컷이 있는 시험은 문항 요인 가중치에 곱할 배율을 찾아 등급별 평균을 실제 구간 가운데에 맞춥니다(`--등급컷 2025화작`). 2025학년도 수능 국어(화작)는 배율 약 0.55~0.6이 나와, 요인 기준으로 평년보다 40% 남짓 가벼운 시험이었습니다.
+- **시험 난이도 맞추기(equating)**: 해마다 시험 난이도가 다르므로, 실제 등급컷이 있는 시험은 문항 요인 가중치에 곱할 배율을 찾아 등급별 평균을 실제 구간 가운데에 맞춥니다(`--등급컷 2025화작`). 2025·2026학년도 수능과 2026학년도 6월·9월 모의평가에 적용하면 배율이 0.57(쉬운 2025 수능)부터 1.15(어려운 2026 수능)까지 나옵니다. 배율은 문항에 적은 요인에만 곱하고 단순 실수 같은 풀이 과정 요인에는 곱하지 않아서, 쉬운 시험에서는 1등급 평균이 실제보다 2~4점 낮게 남습니다.
 
 이 구조는 인지진단 모델의 Q-행렬(문항 × 필요한 속성 표)과 같은 생각입니다(Tatsuoka, 1983; Junker & Sijtsma, 2001). 요인 44개의 뜻은 [`factors.md`](plugin/skills/dummy-students/references/factors.md), 문항 파일 형식은 [`question-format.md`](plugin/skills/dummy-students/references/question-format.md)에 있습니다.
 
@@ -152,7 +152,7 @@ python3 scripts/simulate.py --점검                                         # �
 레벨 1 학생에게는 응시 태도가 있습니다. 모르는 문항을 빈칸으로 두거나(40%), 시험 중간에 포기하거나(40%), 한 번호로 줄을 세워 찍습니다(20%). 줄세우기 학생의 기대 점수는 약 20점이라 레벨 1 평균은 13.5점으로 목표(10점)보다 조금 높습니다.
 
 **쉬운 해와 어려운 해는 어떻게 반영하나요?**
-실제 등급컷이 알려진 시험이면 `--등급컷`으로 시험 난이도 배율을 찾습니다. 같은 등급 학생들의 평균 점수가 실제 등급 구간 가운데에 오는 배율입니다(등화). 2025학년도 수능 국어(화작)에 적용하면 등급별 평균이 모두 실제 구간 안에 들어오고, 등급이 정확히 맞는 비율은 25~50%에서 42~53%로, ±1등급 이내는 83~100%에서 93~100%로 올라갑니다. 등급컷이 없는 숙제는 배율 1이나 비슷한 시험에서 찾은 배율을 씁니다.
+실제 등급컷이 알려진 시험이면 `--등급컷`으로 시험 난이도 배율을 찾습니다(equating). 같은 등급 학생들의 평균 점수가 실제 등급 구간 가운데에 오는 배율입니다. 2025·2026학년도 수능과 2026학년도 6월·9월 모의평가 네 시험에서, 맞춘 뒤 2~8등급의 등급이 정확히 맞는 비율은 47~49%, ±1등급 이내는 95~96%였습니다. 다만 등급컷으로 배율을 맞추고 같은 등급컷으로 채점한 결과라 실제보다 후하게 나온 숫자입니다. 등급컷이 없는 숙제는 배율 1(5개년 평균 난이도)이나 비슷한 시험에서 찾은 배율을 쓰는데, 이때는 그 해 시험이 쉬운지 어려운지를 모르므로 중위권 기준 ±6점 정도 어긋날 수 있습니다.
 
 **숙제와 시험은 어떻게 다르게 계산하나요?**
 시험 모드는 뒤쪽 문항일수록 시간·집중 요인이 커집니다(30문항 이상이면 마지막에서 최대). 숙제 모드는 시간 압박이 없고 단순 실수와 지문 재확인 요인이 줄어듭니다.
@@ -182,6 +182,10 @@ CC BY-NC 4.0이라 상업적 이용은 저작권자의 허락이 필요합니다
 - Tatsuoka, K. K. (1983). Rule space: An approach for dealing with misconceptions based on item response theory. *Journal of Educational Measurement*, 20(4), 345–354.
 - Junker, B. W., & Sijtsma, K. (2001). Cognitive assessment models with few assumptions, and connections with nonparametric item response theory. *Applied Psychological Measurement*, 25(3), 258–272.
 - 한국교육과정평가원 수능 채점 결과와 EBSi·입시업체 등급컷 추정: 연도별 출처는 [`settings.md`](plugin/skills/dummy-students/references/settings.md) 8절.
+
+## 바뀐 내용
+
+버전별로 무엇이 바뀌었는지는 [`CHANGELOG.md`](CHANGELOG.md)에 있습니다.
 
 ## 인용하기
 

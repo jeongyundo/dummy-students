@@ -1,6 +1,6 @@
 {
   "name": "dummy-students",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "국어 가상 학생 180명(수능 9등급 × 20명)에게 문항·숙제·해설을 풀려 보고 레벨별 맞힐 확률을 계산하는 Claude Code 스킬. 오류 요인 44개의 확률로 맞음/틀림을 먼저 정하고, 그 결과대로 학생 말투의 풀이 과정을 붙인다.",
   "author": {
     "name": "jeongyundo",
