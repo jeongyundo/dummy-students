@@ -12,6 +12,8 @@
   python3 simulate.py 문항.json --모드 숙제                      시간 압박 없이 계산(기본은 시험)
 시험 모드에서는 뒤쪽 문항일수록, 독해 속도가 느린 학생일수록 '문장-' 요인을 더 놓친다.
   python3 simulate.py 문항.json --레벨 2,5,8 / --학생 G2-L03-05,G2-L03-06 / --전체
+  python3 simulate.py 문항.json --등급컷 2025화작              실제 등급컷에 맞춰 시험 난이도 배율을 찾고 계산(등화)
+  python3 simulate.py 문항.json --난이도 0.7                    알고 있는 난이도 배율로 계산(1보다 작으면 쉬운 시험)
   python3 simulate.py --점검                                     자체 점검
 --회차 N 을 바꾸면 주사위를 다시 굴린다(같은 회차면 늘 같은 결과).
 
@@ -24,6 +26,7 @@ from statistics import mean
 HERE = Path(__file__).resolve().parent
 STUDENTS = HERE.parent / "data" / "students.jsonl"
 FACTOR_DOC = HERE.parent / "references" / "factors.md"
+CUTS_FILE = HERE.parent / "data" / "수능_등급컷.json"
 
 # 오류 요인: (관련 능력치, 기본 크기, 설명). 기본 크기가 작을수록 원래 덜 일어나는 실수다.
 FACTORS = {
@@ -209,6 +212,66 @@ def standard_score(st):
     return mean(p_correct(st, q, c) for q, c in zip(STANDARD, STANDARD_CTX))
 
 
+def scaled(questions, s):
+    """시험 난이도 배율: 문항에 적은 요인 가중치에 s를 곱한다(풀이 과정 요인은 그대로). 1보다 크면 어렵게, 작으면 쉽게."""
+    if s == 1:
+        return questions
+    return [{**q, "요인": {f: w * s for f, w in (q.get("요인") or DEFAULT).items()}} for q in questions]
+
+
+def expected_score(st, questions, mode="시험"):
+    """100점 만점 기대 점수. 문항에 '배점'이 있으면 배점대로, 없으면 문항마다 같게 센다."""
+    n, pts = len(questions), [q.get("배점", 1) for q in questions]
+    return 100 * sum(p_correct(st, q, context(i, n, mode)) * w for i, (q, w) in enumerate(zip(questions, pts))) / sum(pts)
+
+
+def band_centers(cuts):
+    """수능 9등급의 1~8등급 원점수 컷(높은 등급부터) → 1~9등급 점수 구간의 가운데."""
+    bounds = [101, *cuts, 0]
+    return [(bounds[g + 1] + bounds[g] - 1) / 2 for g in range(9)]
+
+
+def load_cuts(arg):
+    """'2025화작'처럼 data/수능_등급컷.json에 있는 이름, 또는 '95,88,79,69,58,45,33,23'처럼 1~8등급 원점수 8개."""
+    presets = {k: v for k, v in json.loads(CUTS_FILE.read_text(encoding="utf-8")).items() if not k.startswith("_")}
+    try:
+        cuts = presets[arg] if arg in presets else [float(x) for x in arg.split(",")]
+    except ValueError:
+        cuts = []
+    if not (len(cuts) == 8 and all(0 < c <= 100 for c in cuts) and all(a > b for a, b in zip(cuts, cuts[1:]))):
+        sys.exit(f"등급컷은 {', '.join(presets)} 중 하나이거나, 1등급부터 8등급까지 원점수 8개를 높은 점수부터 쉼표로 이어 써야 해요.")
+    return cuts
+
+
+def fit_difficulty(questions, students, cuts, mode="시험"):
+    """등화(equating): 같은 등급 학생들의 평균 기대 점수가 실제 등급컷 구간의 가운데에 오도록 난이도 배율 s를 찾는다.
+    9등급은 응시 태도가 섞이고 구간 아래가 열려 있어 빼고, 1~8등급으로 맞춘다.
+    돌려주는 값: (s, {등급: (구간 가운데, 배율 1일 때 평균, 맞춘 뒤 평균)})"""
+    if any(st["성적"].get("등급제") != "수능9" for st in students):
+        sys.exit("난이도 맞추기는 수능 9등급제 학생으로만 할 수 있어요(config.json의 등급제).")
+    centers, groups = band_centers(cuts), {}
+    for st in students:
+        if st["성적"]["등급"] <= 8:
+            groups.setdefault(st["성적"]["등급"], []).append(st)
+
+    def means(s):
+        qs = scaled(questions, s)
+        return {g: mean(expected_score(st, qs, mode) for st in grp) for g, grp in sorted(groups.items())}
+
+    gap = lambda s: mean(m - centers[g - 1] for g, m in means(s).items())  # s가 커질수록 점수가 내려가 작아진다
+    lo, hi = 0.05, 5.0
+    if gap(lo) < 0 or gap(hi) > 0:
+        s = lo if gap(lo) < 0 else hi
+        print(f"주의: 배율 {lo}~{hi} 안에서는 등급컷에 맞출 수 없어 {s}로 둡니다.")
+    else:
+        for _ in range(30):
+            mid = (lo + hi) / 2
+            lo, hi = (mid, hi) if gap(mid) > 0 else (lo, mid)
+        s = round((lo + hi) / 2, 3)
+    before, after = means(1), means(s)
+    return s, {g: (centers[g - 1], before[g], after[g]) for g in groups}
+
+
 def run(questions, students, 회차=1, mode="시험"):
     n, out = len(questions), {}
     for st in students:
@@ -219,8 +282,12 @@ def run(questions, students, 회차=1, mode="시험"):
             result, answer, cause, failed = roll(st, q, ctx, rng)
             rows.append({"id": q["id"], "맞힐 확률": round(p_correct(st, q, ctx), 3), "결과": result,
                          "고른 답": answer, "정답": q["정답"], "원인": cause, "놓친 요인": failed})
+        pts = [q.get("배점", 1) for q in questions]
         out[st["id"]] = {"기대 정답률": round(mean(r["맞힐 확률"] for r in rows), 3),
-                         "굴린 정답률": round(mean(r["결과"] in ("맞음", "운으로 맞음") for r in rows), 3), "문항": rows}
+                         "굴린 정답률": round(mean(r["결과"] in ("맞음", "운으로 맞음") for r in rows), 3),
+                         "기대 점수": round(100 * sum(r["맞힐 확률"] * w for r, w in zip(rows, pts)) / sum(pts), 1),
+                         "굴린 점수": round(100 * sum(w for r, w in zip(rows, pts) if r["결과"] in ("맞음", "운으로 맞음")) / sum(pts), 1),
+                         "문항": rows}
     return out
 
 
@@ -245,7 +312,8 @@ def report(questions, students, res, mode):
             blank = [f"{x['id']}({x['원인']})" for x in pick("빈칸")]
             att = s.get("응시 태도", {}).get("유형", "성실")
             print(f"- **{s['id']} {s['기본정보']['이름']}** (레벨 {s['성적']['레벨']}, 응시 태도 {att}): "
-                  f"기대 {r['기대 정답률'] * 100:.0f}% · 굴린 결과 {r['굴린 정답률'] * 100:.0f}%\n"
+                  f"기대 {r['기대 정답률'] * 100:.0f}% · 굴린 결과 {r['굴린 정답률'] * 100:.0f}%"
+                  + (f" · 100점 환산 기대 {r['기대 점수']:.0f}점, 굴린 {r['굴린 점수']:.0f}점\n" if any("배점" in q for q in questions) else "\n") +
                   f"  - 틀림: {', '.join(wrong) or '없음'}\n"
                   f"  - 빈칸: {', '.join(blank) or '없음'}\n"
                   f"  - 운으로 맞음: {', '.join(x['id'] for x in pick('운으로 맞음')) or '없음'}")
@@ -269,6 +337,8 @@ def question_problems(q):
             out.append(f"mc 문항의 정답은 1~{n} 사이 선지 번호여야 해요 (지금: {ans!r})")
     if kind == "기타" and "정답" not in q:
         out.append("정답이 없어요")
+    if "배점" in q and not (isinstance(q["배점"], (int, float)) and q["배점"] > 0):
+        out.append(f"배점은 0보다 큰 숫자여야 해요 (지금: {q['배점']!r})")
     factors = q.get("요인") or {}
     if unknown := [f for f in factors if f not in FACTORS]:
         out.append(f"모르는 요인 {unknown} (이름은 --요인 으로 확인)")
@@ -337,8 +407,14 @@ def self_check():
     # 4) 요인 설명서가 코드의 요인 목록과 어긋나지 않는가
     missing = [f for f in FACTORS if f"`{f}`" not in FACTOR_DOC.read_text(encoding="utf-8")]
     assert not missing, f"references/factors.md 에 없는 요인: {missing}"
+    # 5) 난이도 맞추기: 학생 기준을 만든 기준 시험을 5개년 평균 등급컷에 맞추면 배율이 1 근처이고, 맞춘 뒤 평균 차가 없는가
+    s, table = fit_difficulty(STANDARD, students, load_cuts("5개년평균"))
+    assert 0.8 <= s <= 1.25, s
+    assert abs(mean(after - center for center, _, after in table.values())) < 0.5, table
+    assert scaled(STANDARD, 1.5)[0]["요인"] != STANDARD[0]["요인"] and scaled(STANDARD, 1) is STANDARD
     print("점검 통과\n기준 시험 기대 점수(레벨 낮은→높은):", [round(x) for x in std],
-          "\n예상 원점수 평균                :", [round(x) for x in raw])
+          "\n예상 원점수 평균                :", [round(x) for x in raw],
+          f"\n기준 시험을 5개년 평균 등급컷에 맞춘 난이도 배율: {s}")
 
 
 def main():
@@ -347,8 +423,13 @@ def main():
     p.add_argument("--학생"), p.add_argument("--레벨"), p.add_argument("--전체", action="store_true")
     p.add_argument("--모드", choices=["시험", "숙제"], default="시험")
     p.add_argument("--회차", type=int, default=1), p.add_argument("--저장")
+    p.add_argument("--난이도", type=float, default=1.0), p.add_argument("--등급컷")
     p.add_argument("--요인", action="store_true"), p.add_argument("--점검", action="store_true")
     a = p.parse_args()
+    if a.난이도 <= 0:
+        sys.exit("난이도 배율은 0보다 커야 해요.")
+    if a.등급컷 and a.난이도 != 1:
+        sys.exit("--난이도와 --등급컷은 함께 쓸 수 없어요. --등급컷을 주면 배율을 자동으로 찾아요.")
     if a.요인:
         return print("\n".join(f"{f}: {d}" for f, (_, _, d) in FACTORS.items()))
     if a.점검:
@@ -374,10 +455,21 @@ def main():
     if missing := [i for i in ids if i not in students]:
         sys.exit(f"없는 학생: {missing}")
     chosen = [students[i] for i in ids]
+    s = a.난이도
+    if a.등급컷:  # 실제 등급컷이 있는 시험이면 학생 전체로 난이도 배율을 맞춘다
+        s, table = fit_difficulty(questions, everyone, load_cuts(a.등급컷), a.모드)
+        print(f"## 시험 난이도 맞추기 (등급컷 {a.등급컷}) → 배율 {s}\n")
+        print("| 등급 | 실제 구간 가운데 | 배율 1일 때 평균 | 맞춘 뒤 평균 |\n|---|---:|---:|---:|")
+        for g, (center, before, after) in sorted(table.items()):
+            print(f"| {g} | {center:.1f} | {before:.1f} | {after:.1f} |")
+        print()
+    elif s != 1:
+        print(f"시험 난이도 배율 {s}: 문항에 적은 요인 가중치에 {s}를 곱해 계산합니다.\n")
+    questions = scaled(questions, s)
     res = run(questions, chosen, a.회차, a.모드)
     report(questions, chosen, res, a.모드)
     if a.저장:
-        Path(a.저장).write_text(json.dumps({"회차": a.회차, "모드": a.모드, "학생": res}, ensure_ascii=False, indent=1),
+        Path(a.저장).write_text(json.dumps({"회차": a.회차, "모드": a.모드, "난이도": s, "학생": res}, ensure_ascii=False, indent=1),
                                encoding="utf-8")
         print(f"\n저장: {a.저장}")
 
