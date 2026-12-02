@@ -1,0 +1,17 @@
+{
+  "name": "dummy-students",
+  "owner": {
+    "name": "jeongyundo",
+    "url": "https://github.com/jeongyundo"
+  },
+  "metadata": {
+    "description": "국어 가상 학생으로 문항 난이도와 해설을 시험하는 Claude Code 스킬"
+  },
+  "plugins": [
+    {
+      "name": "dummy-students",
+      "source": "./plugin",
+      "description": "국어 가상 학생 180명(수능 9등급 × 20명)으로 문항·숙제·해설을 시험하는 스킬. 오류 요인별 확률로 맞음/틀림을 먼저 정하고, 그 결과대로 학생 말투의 풀이 과정을 붙인다."
+    }
+  ]
+}
