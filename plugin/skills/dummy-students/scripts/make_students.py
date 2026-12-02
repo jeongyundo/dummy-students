@@ -141,17 +141,26 @@ BOOST = {
 }
 
 
+# 나중에 넣은 요인. 먼저 있던 요인의 난수 순서가 바뀌면 기존 학생의 약점이 통째로 달라져 Claude가 쓴 소개글을 못 쓰게 되므로, 맨 뒤에 따로 뽑는다.
+ADDED = ("관계-수량 관계", "추론-글 구조", "문학-고전 어휘·문체", "관계-예외", "관계-중간 단계", "관계-요소·기능", "추론-입장 분류")  # 새 요인은 늘 맨 뒤에 붙인다
+
+
 def miss_probs(rng, skills, habits):
     """오류 요인별 놓칠 확률(배율 맞추기 전). 능력치가 낮을수록 크고, 습관과 개인 구멍으로 학생마다 모양이 달라진다."""
-    m = {f: ((100 - skills[skill]) / 100) ** 2.25 * size * math.exp(rng.gauss(0, 0.25)) for f, (skill, size, _) in FACTORS.items()}
+    base = lambda f: ((100 - skills[FACTORS[f][0]]) / 100) ** 2.25 * FACTORS[f][1] * math.exp(rng.gauss(0, 0.25))
+    first = [f for f in FACTORS if f not in ADDED]
+    m = {f: base(f) for f in first}
     for key, factors in BOOST.items():
         if key in habits:
             for f in factors:
                 m[f] = m[f] * 1.6 + 0.05 * FACTORS[f][1]
-    for f in rng.sample(list(FACTORS), 3):  # 개인 구멍: 레벨과 상관없이 유독 약한 곳(조사, 안긴문장 등)
+    for f in rng.sample(first, 3):  # 개인 구멍: 레벨과 상관없이 유독 약한 곳(조사, 안긴문장 등)
         m[f] = m[f] * 1.8 + 0.08 * FACTORS[f][1]
-    for f in rng.sample(list(FACTORS), 2):  # 개인 강점
+    for f in rng.sample(first, 2):  # 개인 강점
         m[f] *= 0.5
+    for f in ADDED:  # 구멍·강점이 될 확률은 먼저 있던 요인과 같게(3/n, 2/n). n을 고정해야 요인을 더 넣어도 앞의 결과가 안 바뀐다
+        m[f], r = base(f), rng.random() * len(first)
+        m[f] = m[f] * 1.8 + 0.08 * FACTORS[f][1] if r < 3 else m[f] * 0.5 if r < 5 else m[f]
     return m
 
 

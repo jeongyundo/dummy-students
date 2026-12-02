@@ -10,6 +10,7 @@
   python3 simulate.py --요인                                    요인 이름과 뜻 보기
   python3 simulate.py 문항.json --저장 결과.json                 하·중·상 레벨의 첫 번째 학생으로 계산
   python3 simulate.py 문항.json --모드 숙제                      시간 압박 없이 계산(기본은 시험)
+시험 모드에서는 뒤쪽 문항일수록, 독해 속도가 느린 학생일수록 '문장-' 요인을 더 놓친다.
   python3 simulate.py 문항.json --레벨 2,5,8 / --학생 G2-L03-05,G2-L03-06 / --전체
   python3 simulate.py --점검                                     자체 점검
 --회차 N 을 바꾸면 주사위를 다시 굴린다(같은 회차면 늘 같은 결과).
@@ -43,12 +44,18 @@ FACTORS = {
     "관계-주체": ("사실적 이해", 1, "누가·무엇이 했는지가 바뀐 것을 놓친다"),
     "관계-정도·범위": ("정확도(실수 관리)", 1, "정도·수량·범위(모든·일부·대부분·약)가 바뀐 것을 놓친다"),
     "관계-숫자": ("정확도(실수 관리)", 1, "숫자·단위·연도를 지문과 맞춰 보지 않는다"),
+    "관계-수량 관계": ("추론·비판", 1, "한 값이 변할 때 다른 값이 느는지 주는지(비례·반비례)를 따라가지 못한다"),
+    "관계-예외": ("추론·비판", 1, "원칙·예외·예외의 예외 가운데 어느 경우의 내용인지 놓친다"),
+    "관계-중간 단계": ("사실적 이해", 1, "여러 단계로 이어진 과정에서 중간 단계나 그 단계에 작용하는 것을 건너뛰거나 섞는다"),
+    "관계-요소·기능": ("사실적 이해", 1, "장치의 구성 요소나 작품의 기법이 각각 맡은 기능·효과를 서로 바꿔 짝짓는다"),
     "관계-부분 일치": ("정확도(실수 관리)", 1, "앞부분만 맞고 뒷부분이 틀린 선지를 맞다고 본다"),
     "추론-없는 내용": ("추론·비판", 1, "지문에 없는 내용이 덧붙은 것을 걸러내지 못한다"),
     "추론-비유": ("추론·비판", 1, "비유 표현을 실제 사실로 받아들인다"),
     "추론-문단 통합": ("추론·비판", 1, "여러 문단의 정보를 이어서 생각하지 못한다"),
     "추론-보기 적용": ("추론·비판", 1, "<보기>나 새 사례에 지문 내용을 적용하지 못한다"),
     "추론-관점 구분": ("추론·비판", 1, "글쓴이의 생각과 인용된 다른 사람의 생각을 섞는다"),
+    "추론-글 구조": ("사실적 이해", 1, "글의 전개 방식과 문단 사이의 관계(통념-반박, 문제-해결, 비교)를 잘못 짚는다"),
+    "추론-입장 분류": ("추론·비판", 1, "여러 사람·이론의 주장을 기준에 따라 나누지 못하고 서로 섞는다"),
     "문학-시어·화자": ("문학 감상", 1, "시어의 뜻이나 화자·인물의 상황과 마음을 잘못 읽는다"),
     "문학-표현법": ("문학 감상", 1, "직유·은유·반어 같은 표현법을 구분하지 못한다"),
     "문학-정서·태도 어휘": ("어휘력", 1, "'관조적·체념적·예찬적' 같은 정서·태도 어휘의 뜻을 모른다"),
@@ -57,6 +64,7 @@ FACTORS = {
     "문학-구성·장면": ("사실적 이해", 1, "장면 전환·시간 역전·액자 구성을 놓친다"),
     "문학-작품 비교": ("추론·비판", 1, "(가)(나) 작품의 공통점과 차이를 섞는다"),
     "문학-외적 준거": ("추론·비판", 1, "<보기>의 관점(작가·시대·이론)을 작품에 적용하지 못한다"),
+    "문학-고전 어휘·문체": ("어휘력", 1, "고어·한자어와 옛 문체, 생략된 주어 때문에 고전 작품의 내용과 인물을 따라가지 못한다"),
     "문법-개념": ("문법(언어와 매체)", 1, "문법 개념(품사·문장 성분·안은문장 종류)을 헷갈린다"),
     "과정-발문": ("정확도(실수 관리)", 0.35, "'적절하지 않은 것'을 '적절한 것'으로 거꾸로 읽는다"),
     "과정-선지 끝까지": ("정확도(실수 관리)", 0.5, "선지를 끝까지 읽지 않고 고른다"),
@@ -85,7 +93,7 @@ def context(i, n, mode):
     return {"frac": frac, "pos": pos, "mode": mode}
 
 
-def needs(q, ctx):
+def needs(st, q, ctx):
     """문항이 요구하는 요인 → 가중치. 풀이 과정 요인은 자동으로 붙고, 문항에 적으면 그 값이 이긴다."""
     w = dict(AUTO[ctx["mode"]])
     if ctx["pos"] > 0:
@@ -95,6 +103,9 @@ def needs(q, ctx):
     if q.get("부정발문"):
         w["과정-발문"] = 1
     w.update(q.get("요인") or DEFAULT)
+    if ctx["pos"] > 0:  # 시간에 쫓기면 문장을 덜 꼼꼼히 읽는다: 독해 속도가 느릴수록 문장 요인을 더 놓친다(최대 2배)
+        rush = 1 + ctx["pos"] * (100 - st["능력치"]["독해 속도"]) / 100
+        w = {f: v * rush if f.startswith("문장-") else v for f, v in w.items()}
     return w
 
 
@@ -133,7 +144,7 @@ def p_correct(st, q, ctx):
     if forced := override(st, q, ctx):
         return float(forced[1] is not None and forced[1] == q["정답"])
     solve = 1
-    for f, w in needs(q, ctx).items():
+    for f, w in needs(st, q, ctx).items():
         solve *= 1 - miss(st, f, w)
     return solve + (1 - solve) * guess(st, q) * (1 - blank_rate(st))
 
@@ -158,7 +169,7 @@ def roll(st, q, ctx, rng):
         if ans is None:
             return "빈칸", None, cause, []
         return ("운으로 맞음" if ans == q["정답"] else "틀림"), ans, cause, []
-    probs = {f: miss(st, f, w) for f, w in needs(q, ctx).items()}
+    probs = {f: miss(st, f, w) for f, w in needs(st, q, ctx).items()}
     failed = [f for f, p in probs.items() if rng.random() < p]
     if not failed:
         return "맞음", q["정답"], None, []
@@ -319,7 +330,11 @@ def self_check():
     std, raw = by(lambda s: standard_score(s) * 100), by(lambda s: s["성적"]["예상 원점수"])
     assert all(a < b for a, b in zip(std, std[1:])), std
     assert all(abs(a - b) < 4 for a, b in zip(std, raw)), (std, raw)
-    # 3) 요인 설명서가 코드의 요인 목록과 어긋나지 않는가
+    # 3) 시험 뒤쪽에서는 읽기가 느린 학생의 문장 요인 가중치가 숙제보다 크고, 다른 요인은 그대로인가
+    slow = min(students, key=lambda s: s["능력치"]["독해 속도"])
+    late, home = needs(slow, qs[0], context(29, 30, "시험")), needs(slow, qs[0], context(29, 30, "숙제"))
+    assert late["문장-조사"] > home["문장-조사"] and needs(slow, qs[1], context(29, 30, "시험"))["관계-인과"] == 1, (late, home)
+    # 4) 요인 설명서가 코드의 요인 목록과 어긋나지 않는가
     missing = [f for f in FACTORS if f"`{f}`" not in FACTOR_DOC.read_text(encoding="utf-8")]
     assert not missing, f"references/factors.md 에 없는 요인: {missing}"
     print("점검 통과\n기준 시험 기대 점수(레벨 낮은→높은):", [round(x) for x in std],
