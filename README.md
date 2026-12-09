@@ -1,33 +1,13 @@
 # dummy-students: 국어 가상 학생 시뮬레이터
 
-**dummy-students는 가상의 고등학생 180명에게 문항·숙제·해설을 풀려 보고, 문항마다 레벨별로 맞힐 확률을 계산하는 Claude Code 스킬입니다.** 
-학생의 점수 기준은 2022~2026학년도 수능 국어 등급컷이고, 맞고 틀림은 학생마다 다른 오류 요인 46개의 확률로 정해집니다. 국어 교사·과외 선생님이 숙제의 난이도, 함정 선지, 해설을 학생 입장에서 미리 점검하는 데 씁니다.
+**국어 문항·숙제·해설을 가상의 고등학생 180명에게 미리 풀려 보는 Claude Code 스킬입니다.**
+숙제를 내기 전에 "8등급 학생은 이 문제를 몇 % 맞힐까, 어느 함정에 걸릴까"를 레벨별로 계산해 줍니다. 학생의 점수 기준은 2022~2026학년도 수능 국어 등급컷이고, 맞고 틀림은 학생마다 다른 오류 요인 50개의 확률로 정해집니다.
 
-*dummy-students is a Claude Code skill that simulates 180 Korean high-school students (CSAT grades 9→1, 20 each) solving Korean-language reading questions; right/wrong outcomes come from per-student probabilities over 46 error factors, calibrated to 2022–2026 CSAT Korean grade cuts.*
+> **In English:** dummy-students is a Claude Code skill that lets Korean-language teachers try reading questions, homework and explanations on 180 simulated high-school students (CSAT grades 9→1, 20 each) before giving them to real students. Right/wrong outcomes come from per-student probabilities over 50 error factors, calibrated to 2022–2026 CSAT Korean grade cuts. Docs and prompts are in Korean.
 
-마지막 업데이트 2026-12-02 · 버전 0.3.0 · 라이선스 CC BY-NC 4.0
+마지막 업데이트 2026-12-09 · 버전 0.4.0 · 라이선스 CC BY-NC 4.0
 
-## 한눈에 보기
-
-| 항목 | 값 |
-|---|---|
-| 학생 | 고2 180명. 수능 9등급마다 20명(레벨 1 = 9등급 … 레벨 9 = 1등급) |
-| 점수 기준 | 2022~2026학년도 수능 국어 원점수 등급컷 5개년 평균 |
-| 오류 요인 | 46개: 어휘 3 · 문장 7 · 정보 관계 12 · 추론 9 · 문학 9 · 문법 1 · 풀이 과정 5 |
-| 계산 | 요인별 놓칠 확률 → 문항별 맞힐 확률 → 주사위로 맞음 / 운으로 맞음 / 틀림 / 빈칸 |
-| 모드 | 시험(시간 압박 있음) · 숙제(시간 압박 없음) |
-| 필요한 것 | Claude Code, 파이썬 3.8 이상. 추가 패키지 없음 |
-| 라이선스 | CC BY-NC 4.0 (비상업적 이용만) |
-
-## 어떤 문제를 해결하나요?
-
-LLM에게 하위권 학생을 연기하라고 하면 정답률이 실제보다 높게 나옵니다. 모델이 정답을 알면서 일부러 틀리는 데 서툴기 때문입니다. dummy-students는 순서를 바꿔 이 문제를 피합니다.
-
-1. 문항마다 "맞히려면 무엇을 알아채야 하는가"를 요인으로 붙입니다. 예: 조사 '는'이 '만'으로 바뀐 선지 → `문장-조사`
-2. 학생의 요인별 놓칠 확률로 맞힐 확률을 계산하고, 확률에 기반한 답을 **먼저** 정합니다.
-3. 원하면 그다음에 Claude가 정해진 결과대로, 학생이 그 문항을 놓친 원인 요인을 근거로 학생 말투의 풀이 과정만 연기합니다.
-
-## 어떻게 설치하나요?
+## 설치
 
 Claude Code에서 두 줄을 입력합니다.
 
@@ -38,31 +18,9 @@ Claude Code에서 두 줄을 입력합니다.
 
 플러그인 없이 쓰려면 `plugin/skills/dummy-students` 폴더를 `~/.claude/skills/`에 복사합니다.
 
-## 어떻게 쓰나요?
+설치한 뒤 문항을 붙여 넣고 "이 숙제 더미 학생으로 풀어 봐"라고 말하면 됩니다.
 
-Claude Code에서 말로 부릅니다.
-
-- "이 숙제 더미 학생으로 풀어 봐"
-- "레벨 3 학생이면 이 문제 틀릴 확률이 얼마야?"
-- "이 해설 하위권도 알아들어?"
-- "G2-L03-05 학생으로 해 봐"
-
-스크립트를 직접 돌릴 수도 있습니다.
-
-```bash
-cd plugin/skills/dummy-students
-python3 scripts/simulate.py --요인                                        # 요인 46개 보기
-python3 scripts/simulate.py examples/sample_questions.json                 # 레벨 2·5·8 학생으로 계산(시험 모드)
-python3 scripts/simulate.py examples/sample_questions.json --모드 숙제     # 시간 압박 없는 숙제 모드
-python3 scripts/simulate.py examples/sample_questions.json --전체          # 180명 레벨별 평균
-python3 scripts/make_prompt.py G2-L02-01 풀이 결과.json                    # 정해진 결과대로 연기할 프롬프트
-python3 scripts/simulate.py 문항.json --등급컷 2025화작                     # 실제 등급컷에 맞춰 난이도 배율을 찾고 계산
-python3 scripts/simulate.py 기출.json --등급컷 2025화작                     # 문항마다 "정답률"이 있으면 실제 정답률에 맞춰 계산
-python3 scripts/simulate.py 문항.json --등급컷 2025화작 --표준분포          # 요인은 문항의 순서만 정하고, 문항 배율은 표준 분포에서
-python3 scripts/simulate.py --점검                                         # 자체 점검
-```
-
-## 결과는 어떻게 나오나요?
+## 이런 결과가 나옵니다
 
 [예시 지문과 9문항](plugin/skills/dummy-students/examples/sample_passage.md)을 학생 4명에게 풀린 결과입니다(시험 모드, 맞힐 확률 %).
 
@@ -83,6 +41,50 @@ python3 scripts/simulate.py --점검                                         # �
 - **9등급 학생**: 이 레벨 1 학생은 모르는 문항을 빈칸으로 두는 태도라, 주사위를 굴리면 9문항 중 8문항을 비웁니다.
 - **함께 나오는 것**: 학생별로 틀린 문항, 고른 오답, 가장 큰 원인 요인이 같이 나옵니다.
 
+## 한눈에 보기
+
+| 항목 | 값 |
+|---|---|
+| 학생 | 고2 180명. 수능 9등급마다 20명(레벨 1 = 9등급 … 레벨 9 = 1등급) |
+| 점수 기준 | 2022~2026학년도 수능 국어 원점수 등급컷 5개년 평균 |
+| 오류 요인 | 50개: 어휘 3 · 문장 7 · 정보 관계 14 · 추론 11 · 문학 9 · 문법 1 · 풀이 과정 5 |
+| 계산 | 요인별 놓칠 확률 → 문항별 맞힐 확률 → 주사위로 맞음 / 운으로 맞음 / 틀림 / 빈칸 |
+| 모드 | 시험(시간 압박 있음) · 숙제(시간 압박 없음) |
+| 필요한 것 | Claude Code, 파이썬 3.8 이상. 추가 패키지 없음 |
+| 라이선스 | CC BY-NC 4.0 (비상업적 이용만) |
+
+## 어떤 문제를 해결하나요?
+
+LLM에게 하위권 학생을 연기하라고 하면 정답률이 실제보다 높게 나옵니다. 모델이 정답을 알면서 일부러 틀리는 데 서툴기 때문입니다. dummy-students는 순서를 바꿔 이 문제를 피합니다.
+
+1. 문항마다 "맞히려면 무엇을 알아채야 하는가"를 요인으로 붙입니다. 예: 조사 '는'이 '만'으로 바뀐 선지 → `문장-조사`
+2. 학생의 요인별 놓칠 확률로 맞힐 확률을 계산하고, 확률에 기반한 답을 **먼저** 정합니다.
+3. 원하면 그다음에 Claude가 정해진 결과대로, 학생이 그 문항을 놓친 원인 요인을 근거로 학생 말투의 풀이 과정만 연기합니다.
+
+## 어떻게 쓰나요?
+
+Claude Code에서 말로 부릅니다.
+
+- "이 숙제 더미 학생으로 풀어 봐"
+- "레벨 3 학생이면 이 문제 틀릴 확률이 얼마야?"
+- "이 해설 하위권도 알아들어?"
+- "G2-L03-05 학생으로 해 봐"
+
+스크립트를 직접 돌릴 수도 있습니다.
+
+```bash
+cd plugin/skills/dummy-students
+python3 scripts/simulate.py --요인                                        # 요인 50개 보기
+python3 scripts/simulate.py examples/sample_questions.json                 # 레벨 2·5·8 학생으로 계산(시험 모드)
+python3 scripts/simulate.py examples/sample_questions.json --모드 숙제     # 시간 압박 없는 숙제 모드
+python3 scripts/simulate.py examples/sample_questions.json --전체          # 180명 레벨별 평균
+python3 scripts/make_prompt.py G2-L02-01 풀이 결과.json                    # 정해진 결과대로 연기할 프롬프트
+python3 scripts/simulate.py 문항.json --등급컷 2025화작                     # 실제 등급컷에 맞춰 난이도 배율을 찾고 계산
+python3 scripts/simulate.py 기출.json --등급컷 2025화작                     # 문항마다 "정답률"이 있으면 실제 정답률에 맞춰 계산
+python3 scripts/simulate.py 문항.json --등급컷 2025화작 --표준분포          # 요인은 문항의 순서만 정하고, 문항 배율은 표준 분포에서
+python3 scripts/simulate.py --점검                                         # 자체 점검
+```
+
 ## 학생 데이터에는 무엇이 들어 있나요?
 
 학생 한 명은 [`data/students.jsonl`](plugin/skills/dummy-students/data/students.jsonl)의 한 줄이고, 엑셀용 `students.csv`도 함께 있습니다. 이름은 모두 지어낸 것이고, 실제 학생 정보는 없습니다.
@@ -92,7 +94,7 @@ python3 scripts/simulate.py --점검                                         # �
 | `persona` | Claude가 쓴 2~3문장 소개. 예: "댄스와 판타지 소설을 좋아하고 교사를 꿈꾸는, 성실하지만 요령이 없는 고2 여학생 이예은. 시간 관리는 되는데 모의고사 4등급(내신 환산 2등급)으로, 시의 화자 마음을 엉뚱하게 읽고…" |
 | 성적 | 레벨, 수능 등급, 내신 5등급 환산, 백분위, 예상 원점수, 강점·약점 |
 | 능력치 | 어휘력, 독해 속도, 사실적 이해, 추론·비판, 문학 감상, 문법, 정확도, 시간 관리 (0~100) |
-| 오류 확률 | 요인 46개마다 놓칠 확률 |
+| 오류 확률 | 요인 50개마다 놓칠 확률 |
 | 찍기 | 모를 때 O를 고를 확률(70~95%), 5지선다에서 지울 수 있는 오답 수(0~2.2개) |
 | 응시 태도 | 성실 / 빈칸 / 포기 / 줄세우기 (레벨 1~3의 일부) |
 | 습관·마음가짐 | 지문 읽기, 선지 판단, 막혔을 때, 복습·질문 방식, 동기, 시험 불안, 방해 요인, 말투 |
@@ -127,7 +129,7 @@ python3 scripts/simulate.py --점검                                         # �
 - **순위 → 표준 분포(선택)**: `--표준분포`를 함께 주면 요인은 문항의 순서만 정하고, 문항 배율은 기준 시험과 같은 분포에서 가져옵니다. 문항 정답률을 낮은 순서로 줄 세워 실제와 견준 차이가 3.0~4.4%p에서 2.2%p로 줄지만, 문항별 차이(7~10%p)와 등급별 평균 점수의 차이는 줄지 않습니다. 5지선다 20문항 이상이고 등급컷을 아는 시험에만 씁니다.
 - **문항 난이도 맞추기**: 실제 정답률을 아는 기출 문항은 `정답률`을 적으면 그 값이 나오도록 문항마다 배율을 찾습니다. 채점 서비스(EBSi·메가스터디) 이용자가 전국보다 상위권인 점은 기본으로 감안하고, 등급컷을 함께 주면 그 정도를 등급컷에 맞춰 찾습니다. 5개 시험에서 수능 1~4등급의 문항별 오답률 차이가 11.5%p에서 3.7%p로, 등급별 평균 점수의 차이가 3.3점에서 1.9점으로 줄었습니다([`settings.md`](plugin/skills/dummy-students/references/settings.md) 6절).
 
-이 구조는 인지진단 모델의 Q-행렬(문항 × 필요한 속성 표)과 같은 생각입니다(Tatsuoka, 1983; Junker & Sijtsma, 2001). 요인 46개의 뜻은 [`factors.md`](plugin/skills/dummy-students/references/factors.md), 문항 파일 형식은 [`question-format.md`](plugin/skills/dummy-students/references/question-format.md)에 있습니다.
+이 구조는 인지진단 모델의 Q-행렬(문항 × 필요한 속성 표)과 같은 생각입니다(Tatsuoka, 1983; Junker & Sijtsma, 2001). 요인 50개의 뜻은 [`factors.md`](plugin/skills/dummy-students/references/factors.md), 문항 파일 형식은 [`question-format.md`](plugin/skills/dummy-students/references/question-format.md)에 있습니다.
 
 ## 내 학생에 맞게 바꿀 수 있나요?
 
@@ -164,7 +166,7 @@ python3 scripts/simulate.py --점검                                         # �
 시험 모드는 뒤쪽 문항일수록 시간·집중 요인이 커집니다(30문항 이상이면 마지막에서 최대). 숙제 모드는 시간 압박이 없고 단순 실수와 지문 재확인 요인이 줄어듭니다.
 
 **다른 과목에도 쓸 수 있나요?**
-지금은 국어 전용입니다. 요인 46개가 국어 독해·문학·문법에 맞춰져 있습니다.
+지금은 국어 전용입니다. 요인 50개가 국어 독해·문학·문법에 맞춰져 있습니다.
 
 **persona-hub와는 어떤 관계인가요?**
 학생을 짧은 `persona` 소개로 그리고 그 소개를 프롬프트에 넣어 연기시키는 방식만 참고했습니다(Ge et al., 2024). 코드와 데이터는 쓰지 않았습니다.
